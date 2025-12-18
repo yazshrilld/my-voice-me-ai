@@ -6,10 +6,11 @@ import path from "path";
 import fs from "fs";
 import { urls } from "../constants/urls";
 import { getters } from "../config";
-import { joiSchemasMap, getSwaggerSchemaFromJoi } from "../utils";
-import {  verifyMiddleware } from "../middlewares"; // ✅ fix import path
+import { getSwaggerSchemaFromJoi } from "../utils";
+import { verifyMiddleware } from "../middlewares"; // ✅ fix import path
 import { logger } from "netwrap";
 import { multipartRoutes } from "../utils/validate";
+import { joiSchemasMap } from "../utils/joiSchemasMap";
 
 logger("🧠 [swagger-auto-routes] Module loaded.");
 const basePath = `/${getters.getAppSecrets().BASEPATH}`;
@@ -22,7 +23,10 @@ const allRouters: any[] = [];
 logger(`📂 Reading routers from: ${routersDir}`);
 
 fs.readdirSync(routersDir).forEach((file) => {
-  if (file.endsWith(".ts") || file.endsWith(".js")) {
+  if (
+    (file.endsWith(".ts") || file.endsWith(".js")) &&
+    !file.endsWith(".d.ts")
+  ) {
     const routeModule = require(path.join(routersDir, file));
     const routerExport =
       routeModule.default ||
@@ -66,13 +70,16 @@ const generateSwaggerComments = (): string => {
       if (typeof value === "function") {
         const routeDef = value();
         const fullPath = `${basePath}/${parentTag}/${routeDef.path}`;
+        const swaggerPath = fullPath.replace(/:([a-zA-Z0-9_]+)/g, "{$1}");
         const method = (routeDef.method || "get").toLowerCase();
 
-        logger(`\n🔹 Processing route: [${method.toUpperCase()}] ${fullPath}`);
+        logger(
+          `\n🔹 Processing route: [${method.toUpperCase()}] ${swaggerPath}`,
+        );
         const matchedRoute = findMatchingRoute(routeDef.path, method);
 
         if (!matchedRoute) {
-          console.warn(`⚠️ No matching route found for ${fullPath}`);
+          console.warn(`⚠️ No matching route found for ${swaggerPath}`);
           return;
         }
 
@@ -84,21 +91,20 @@ const generateSwaggerComments = (): string => {
           fullPath.matchAll(/:([a-zA-Z0-9_]+)/g),
         ).map((m) => m[1]);
 
-        const parametersSection =
-          pathParams.length > 0
-            ? `parameters:
- *       ${pathParams
-    .map(
-      (p) => `
+        let parametersSection = "";
+        if (pathParams.length > 0) {
+          parametersSection = `parameters:${pathParams
+            .map(
+              (p) => `
  *       - in: path
  *         name: ${p}
  *         required: true
  *         schema:
  *           type: string
  *         description: ${p}`,
-    )
-    .join("")}`
-            : "";
+            )
+            .join("")}`;
+        }
 
         // 🔍 Detect Joi middleware by name
         let requestBodySection = "";
@@ -156,14 +162,43 @@ const generateSwaggerComments = (): string => {
                 if (swaggerSchema) {
                   logger(`   🧾 Successfully converted Joi schema for ${name}`);
                   foundSchema = true;
-                  const schemaYaml = JSON.stringify(swaggerSchema, null, 2)
-                    .split("\n")
-                    .map((line) => ` *             ${line}`)
-                    .join("\n");
 
-                  if (swaggerSchema) {
+                  if (method === "get") {
+                    // For GET requests, convert schema properties to query parameters
+                    const queryParams = Object.entries(
+                      swaggerSchema.properties || {},
+                    )
+                      .map(([key, prop]: any) => {
+                        const required = swaggerSchema.required?.includes(key)
+                          ? "true"
+                          : "false";
+                        const escapedPattern = prop.pattern
+                          ? prop.pattern.replace(/\\/g, "\\\\")
+                          : null;
+                        return `
+ *       - in: query
+ *         name: ${key}
+ *         required: ${required}
+ *         schema:
+ *           type: ${prop.type}${prop.format ? `\n *           format: ${prop.format}` : ""}${prop.minimum !== undefined ? `\n *           minimum: ${prop.minimum}` : ""}${prop.maximum !== undefined ? `\n *           maximum: ${prop.maximum}` : ""}${prop.minLength !== undefined ? `\n *           minLength: ${prop.minLength}` : ""}${prop.maxLength !== undefined ? `\n *           maxLength: ${prop.maxLength}` : ""}${escapedPattern ? `\n *           pattern: "${escapedPattern}"` : ""}`;
+                      })
+                      .join("");
+
+                    if (queryParams) {
+                      if (parametersSection) {
+                        parametersSection += queryParams;
+                      } else {
+                        parametersSection = `parameters:${queryParams}`;
+                      }
+                    }
+                  } else {
+                    // For POST/PUT/DELETE requests, generate requestBody
+                    const schemaYaml = JSON.stringify(swaggerSchema, null, 2)
+                      .split("\n")
+                      .map((line) => ` *             ${line}`)
+                      .join("\n");
+
                     const isMultipart = multipartRoutes[name] === true;
-
                     const contentType = isMultipart
                       ? "multipart/form-data"
                       : "application/json";
@@ -195,15 +230,20 @@ ${schemaYaml}`;
             logger(`   ⚠️ No Joi schema detected for ${fullPath}`);
           }
 
+          const finalParametersSection = parametersSection
+            ? `${parametersSection}`
+            : "";
+          const finalRequestBodySection = requestBodySection
+            ? `${requestBodySection}`
+            : "";
+
           comments.push(`
 /**
  * @swagger
- * ${fullPath}:
+ * ${swaggerPath}:
  *   ${method}:
  *     summary: ${key}
- *     tags: [${parentTag || key}]
- *     ${parametersSection}
- *     ${requestBodySection}
+ *     tags: [${parentTag || key}]${finalParametersSection ? `\n *     ${finalParametersSection}` : ""}${finalRequestBodySection ? `\n *     ${finalRequestBodySection}` : ""}
  *     responses:
  *       200:
  *         description: Success
@@ -222,9 +262,7 @@ ${schemaYaml}`;
   };
 
   processObject(urls);
-  logger(
-    `\n✅ Generated Swagger comments for ${comments.length} route(s)`,
-  );
+  logger(`\n✅ Generated Swagger comments for ${comments.length} route(s)`);
   return comments.join("\n");
 };
 
@@ -237,13 +275,14 @@ export const setupAutoSwagger = (app: Express) => {
   fs.writeFileSync(tempFile, generatedComments);
   logger(`🟢 Swagger docs written to: ${tempFile}`);
 
-  const swaggerRoute = `${basePath}/api-docs`;
+  // const swaggerRoute = "/sdk/aop/api/v1/api-docs";
+  const swaggerRoute = `/${getters.getAppSecrets().BASEPATH}/api-docs`;
 
   const options = {
     definition: {
       openapi: "3.0.0",
       info: {
-        title: "SDK Account Opening API",
+        title: `${getters.getAppSecrets().APP_DESCRIPTION} API Documentation`,
         version: "1.0.0",
         description:
           "Auto-generated API documentation (routes from constants/urls.ts + Joi schema from routers)",
@@ -268,7 +307,6 @@ export const setupAutoSwagger = (app: Express) => {
     res.setHeader("Content-Type", "application/json");
     res.send(swaggerSpec);
   });
-
 
   const baseUrl = `http://${getters.getAppUrls().apiDocsUrl}`.replace(
     /\/+$/,

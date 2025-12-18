@@ -30,17 +30,7 @@ export type Env = {
   googleClientId: string;
   googleClientSecret: string;
   googleRedirectUrl: string;
-  FEEDSAPIURL: string;
-  FEEDSAPIKEY: string;
-  FEEDSAPIHOST: string;
-  RATESSURL: string;
-  RATESSAPIKEY: string;
-  RATESSAPIHOST: string;
-  BASEPATH: string;
-  SWIFTSURL: string;
-  SWIFTSCODE: string;
-  EXCHANGERATESSURL: string;
-  FEE_CHARGE: any;
+  BASEPATH: string; 
   bccEmail: string;
   ccEmail: string;
   operationEmail: string;
@@ -49,4 +39,6 @@ export type Env = {
   REJECT_UNAUTHORIZED: boolean;
   APPCODE:string;
   APPSECRET:string;
+  APP_DESCRIPTION:string;
+  SHOULDENCRYPTRESPONSE:boolean;
 };

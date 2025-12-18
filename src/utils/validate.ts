@@ -173,8 +173,8 @@ const addusersInputValidation = (data: any) => {
   });
   return schema.validate(data.body);
 };
-const sessionInputValidation = (data: any) => {
-  const schema = Joi.object({
+const sessionInputValidationSchema  = (): Joi.ObjectSchema =>
+  Joi.object({
     conversationId: Joi.string().trim().required().messages({
       "string.base": "conversationId must be a string",
       "string.empty": "conversationId is required",
@@ -186,10 +186,12 @@ const sessionInputValidation = (data: any) => {
       "any.required": "userId is required",
     }),
   });
-  return schema.validate(data.body);
-};  
-
  
+
+ const sessionInputValidation = (data: any) =>
+  sessionInputValidationSchema().validate(data.body, {
+    abortEarly: false,
+  });
 export {
   ValidateviewAllValidation,
   ValidateEncrtptedValidation,
@@ -198,5 +200,5 @@ export {
   addusersInputValidation,
   updateusersInputValidation,
   inputRequestShouldBeEncrypted, 
-  sessionInputValidation
+  sessionInputValidation,sessionInputValidationSchema
 };

@@ -10,7 +10,7 @@ export const urls = {
     check: () => routeCreator("check"),
     createSession: () => routeCreator("add", "post"),
     getSessions: () => routeCreator("/:conversationId", "get"),
-    deleteSession: (sessionId: string) => routeCreator(`/${sessionId}`, "delete"),
+    deleteSession: () => routeCreator(`/:conversationId`, "delete"),
   }
   // auth: {
   //   check: () => routeCreator("check"),

@@ -44,14 +44,15 @@ const getAppSecrets = () => ({
   googleClientSecret: env.googleClientSecret,
   googleRedirectUrl: env.googleRedirectUrl,
   BASEPATH: env.BASEPATH,
-  ASSETSBASEPATH: env.ASSETSBASEPATH,
-  FEE_CHARGE: env.FEE_CHARGE,
+  ASSETSBASEPATH: env.ASSETSBASEPATH, 
   bccEmail: env.bccEmail,
   ccEmail: env.ccEmail,
   operationEmail: env.operationEmail,
   REJECT_UNAUTHORIZED: env.REJECT_UNAUTHORIZED,
   GETAPPCODE: env.APPCODE,
   GETAPPSECRET: env.APPSECRET,
+   APP_DESCRIPTION: env.APP_DESCRIPTION,
+  SHOULDENCRYPTRESPONSE: env.SHOULDENCRYPTRESPONSE,
 });
 
 const getDatabaseUrl = () => ({
@@ -86,17 +87,7 @@ const getAppUrls = () => ({
 
 export const getAppCurrentEnvironment = () => env.NODE_ENV;
 
-const getRapidApiResource = () => ({
-  FEEDSHOST: env.FEEDSAPIURL,
-  FEEDSAPIKEY: env.FEEDSAPIKEY,
-  FEEDSAPIHOST: env.FEEDSAPIHOST,
-  RATESSURL: env.RATESSURL,
-  RATESSAPIKEY: env.RATESSAPIKEY,
-  RATESSAPIHOST: env.RATESSAPIHOST,
-  EXCHANGERATESSURL: env.EXCHANGERATESSURL,
-  SWIFTSCODE: env.SWIFTSCODE,
-  SWIFTSURL: env.SWIFTSURL,
-});
+ 
 export const getters = {
   geti18ns,
   getCurrentLanguage,
@@ -107,6 +98,5 @@ export const getters = {
   getDatabaseUrl,
   getAppUrls,
   getAppMailers,
-  getOpenAiDefinitions,
-  getRapidApiResource,
+  getOpenAiDefinitions, 
 };

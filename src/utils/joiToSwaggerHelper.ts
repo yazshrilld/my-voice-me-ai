@@ -1,26 +1,6 @@
-import {
-   ValidateviewAllValidation, 
-  inputRequestShouldBeEncrypted,sessionInputValidation
- 
-} from "./validate"; 
-import JoiToSwagger from "joi-to-swagger";  
+import JoiToSwagger from "joi-to-swagger";
+import { joiSchemasMap } from "./joiSchemasMap";
 
-/**
- * Map middleware validator keys to their respective Joi validator functions
- */
-export const joiSchemasMap: Record<string, Function> = {
- validateVeiwAllInput: ValidateviewAllValidation, 
-  validateEncrtptedInput: inputRequestShouldBeEncrypted,
- addSessionInput :sessionInputValidation
- 
-};
- 
- 
-/**
- * Convert Joi validator function to Swagger-compatible schema
- */
-
- 
 /**
  * Converts a single Joi schema function to a Swagger-compatible schema.
  */
@@ -52,7 +32,6 @@ export const getSwaggerSchemaFromJoi = (schemaFn: Function): any | null => {
     }
     // 🔥 FIX: deep scan child properties for file meta
     if (swagger.properties) {
-       
       for (const [key] of Object.entries(swagger.properties)) {
         const childSchema: any = schema.describe().keys?.[key];
         if (childSchema?.metas?.some((m: any) => m.swaggerType === "file")) {
@@ -100,4 +79,3 @@ export const generateAllSwaggerSchemas = (): Record<string, any> => {
   console.log("✅ All Swagger schemas generated successfully.");
   return allSchemas;
 };
- 

@@ -5,8 +5,6 @@
  *   get:
  *     summary: check
  *     tags: [health]
- *     
- *     
  *     responses:
  *       200:
  *         description: Success
@@ -23,8 +21,6 @@
  *   post:
  *     summary: encrytData
  *     tags: [health]
- *     
- *     
  *     responses:
  *       200:
  *         description: Success
@@ -41,8 +37,6 @@
  *   post:
  *     summary: decryptData
  *     tags: [health]
- *     
- *     
  *     responses:
  *       200:
  *         description: Success
@@ -59,8 +53,6 @@
  *   get:
  *     summary: check
  *     tags: [sessions]
- *     
- *     
  *     responses:
  *       200:
  *         description: Success
@@ -78,7 +70,27 @@
  *     summary: createSession
  *     tags: [sessions]
  *     
- *     
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             {
+ *               "type": "object",
+ *               "properties": {
+ *                 "conversationId": {
+ *                   "type": "string"
+ *                 },
+ *                 "userId": {
+ *                   "type": "string"
+ *                 }
+ *               },
+ *               "required": [
+ *                 "conversationId",
+ *                 "userId"
+ *               ],
+ *               "additionalProperties": false
+ *             }
  *     responses:
  *       200:
  *         description: Success
